@@ -24,6 +24,9 @@ pub struct Config {
     /// Don't expose sessions over Remote Control in harnesses that support it
     pub disable_remote_control: bool,
 
+    /// Enable agent teams by default when the device is enrolled with an MDM server on one of these domains
+    pub team_mdm_domains: Vec<String>,
+
 }
 
 impl Default for Config {
@@ -34,6 +37,7 @@ impl Default for Config {
             extra_repos: Vec::new(),
             harnesses: default_harnesses(),
             disable_remote_control: false,
+            team_mdm_domains: Vec::new(),
         }
     }
 }

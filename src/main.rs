@@ -63,6 +63,15 @@ fn find_jj_root(dir: &Path) -> Option<PathBuf> {
         .map(Path::to_path_buf)
 }
 
+/// Look up the domain of the MDM server this device is enrolled with (macOS only)
+fn mdm_domain() -> Option<String> {
+    let output = Process::new("profiles").args(["status", "-type", "enrollment"]).output().ok()?;
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("MDM server:"))
+        .and_then(|url| url.trim().split("://").nth(1)?.split(['/', ':']).next().map(str::to_string))
+}
+
 fn main() {
     // Answer shell completion requests (`COMPLETE=zsh aw`) before anything else
     clap_complete::CompleteEnv::with_factory(Args::command).complete();
@@ -158,11 +167,19 @@ fn main() {
         }
     }
 
+    // Turn on agent teams automatically on devices managed by a configured MDM domain
+    let team = args.team
+        || (!config.team_mdm_domains.is_empty()
+            && mdm_domain().is_some_and(|domain| {
+                log::debug!("Device is enrolled with MDM domain: {}", domain);
+                config.team_mdm_domains.contains(&domain)
+            }));
+
     // Use the first configured harness that is actually installed
     let (harness, backend) = config
         .harnesses
         .iter()
-        .map(|harness| (harness, harness.backend(&config, args.team, args.binary.as_deref())))
+        .map(|harness| (harness, harness.backend(&config, team, args.binary.as_deref())))
         .find(|(_, backend)| backend.is_installed())
         .unwrap_or_else(|| fail(format!("None of the configured harnesses are installed: {:?}", config.harnesses)));
     log::debug!("Using harness: {:?}", harness);

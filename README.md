@@ -25,6 +25,9 @@ extra_repos = ["/external/repo"]
 
 # Don't expose sessions over Remote Control (in harnesses that support it)
 disable_remote_control = true
+
+# Enable agent teams (as if `--team` was passed) on devices enrolled with one of these MDM domains
+team_mdm_domains = ["mdm.example.com"]
 ```
 
 Then, if you wanted to start a new session called `my-idea` in `~/projects/my-repo`, you'd run:
