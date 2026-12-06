@@ -6,7 +6,7 @@ use std::process::Command;
 /// Load the config the same way the main program does
 fn load_config() -> (Config, directories::ProjectDirs) {
     let project_dirs = directories::ProjectDirs::from("", "", "aw").expect("could not determine home directory");
-    let config = Config::load(&project_dirs.config_dir().join("config.toml"));
+    let config = Config::load(&Config::default_path());
     (config, project_dirs)
 }
 

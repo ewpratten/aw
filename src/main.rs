@@ -87,7 +87,7 @@ fn main() {
 
     // Load the config, and figure out where to keep disposable workspaces
     let project_dirs = directories::ProjectDirs::from("", "", "aw").expect("could not determine home directory");
-    let config = config::Config::load(&project_dirs.config_dir().join("config.toml"));
+    let config = config::Config::load(&config::Config::default_path());
     let cache_dir = project_dirs.cache_dir();
     log::debug!("Loaded config: {:?}", config);
 

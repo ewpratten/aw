@@ -55,6 +55,11 @@ fn default_harnesses() -> Vec<Harness> {
 }
 
 impl Config {
+    /// The config file always lives at `~/.config/aw/config.toml`, regardless of platform
+    pub fn default_path() -> PathBuf {
+        directories::BaseDirs::new().expect("could not determine home directory").home_dir().join(".config/aw/config.toml")
+    }
+
     /// Load the config from disk, falling back to defaults if it doesn't exist
     pub fn load(path: &Path) -> Self {
         let mut config: Config = match std::fs::read_to_string(path) {

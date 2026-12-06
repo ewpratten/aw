@@ -15,7 +15,7 @@ I designed `aw` to help me orchestrate large numbers of "what if" scenarios acro
 `aw` can be configured with a TOML file. An example would be:
 
 ```toml
-# ~/Library/Application Support/aw/config.toml
+# ~/.config/aw/config.toml
 
 # List directories that contain your local JJ repos here
 project_dirs = ["~/projects", "~/src"]
