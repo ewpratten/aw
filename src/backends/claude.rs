@@ -1,9 +1,13 @@
 use super::Backend;
 use std::path::Path;
 
+/// Runs sessions in Claude Code
 pub struct Claude {
+    /// Command used to launch Claude Code
     pub binary: String,
+    /// Whether to start a Remote Control session named after the aw session
     pub remote_control: bool,
+    /// Whether to opt in to experimental agent teams
     pub agent_teams: bool,
 }
 

@@ -1,6 +1,8 @@
 use super::Backend;
 
+/// Runs sessions in Pi
 pub struct Pi {
+    /// Command used to launch Pi
     pub binary: String,
 }
 

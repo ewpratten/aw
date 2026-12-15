@@ -2,6 +2,7 @@ use crate::backends::Harness;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
+/// Settings read from `~/.config/aw/config.toml`, with defaults for anything left out
 #[derive(Debug, Deserialize)]
 #[serde(default)]
 pub struct Config {

@@ -1,6 +1,8 @@
 use super::Backend;
 
+/// Runs sessions in OpenCode
 pub struct OpenCode {
+    /// Command used to launch OpenCode
     pub binary: String,
 }
 
