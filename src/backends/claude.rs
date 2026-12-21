@@ -51,7 +51,7 @@ impl Backend for Claude {
     fn command(&self, session: &str, prompt: Option<&str>) -> String {
         // Name the Remote Control session after the aw session so it's easy to find from other devices
         let flags = match self.remote_control {
-            true => format!("--permission-mode auto --remote-control '{}'", session),
+            true => format!("--permission-mode auto --remote-control {}", super::shell_quote(session)),
             false => "--permission-mode auto".to_string(),
         };
         let binary = super::shell_quote(&self.binary);

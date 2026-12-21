@@ -13,7 +13,7 @@ impl Backend for Pi {
 
     fn command(&self, session: &str, prompt: Option<&str>) -> String {
         // Name the pi session after the aw session, and trust project-local files like we do for Claude
-        let flags = format!("--approve --name '{}'", session);
+        let flags = format!("--approve --name {}", super::shell_quote(session));
         let binary = super::shell_quote(&self.binary);
         match prompt {
             Some(prompt) => format!("{binary} {flags} -- {}", super::shell_quote(prompt)),
