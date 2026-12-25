@@ -2,48 +2,13 @@ pub mod backends;
 pub mod complete;
 pub mod config;
 pub mod projects;
+mod cli;
 
-use clap::{CommandFactory, Parser, Subcommand};
-use clap_complete::engine::ArgValueCandidates;
+use clap::{CommandFactory, Parser};
+use cli::{Args, Command};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command as Process;
-
-#[derive(Parser)]
-#[command(args_conflicts_with_subcommands = true)]
-struct Args {
-    #[command(subcommand)]
-    command: Option<Command>,
-
-    /// Project name. Bare `repo`, or `org/repo` format accepted. Current directory if omitted
-    #[arg(add = ArgValueCandidates::new(complete::project_candidates))]
-    project: Option<String>,
-
-    /// Spin up a disposable jj workspace for this context
-    #[arg(add = ArgValueCandidates::new(complete::context_candidates))]
-    context_id: Option<String>,
-
-    /// Initial prompt to hand the harness. Ignored if the session already exists
-    #[arg(long)]
-    prompt: Option<String>,
-
-    /// Enable experimental agent teams (Claude only). Ignored if the session already exists
-    #[arg(long)]
-    team: bool,
-
-    /// Override the binary used to launch the selected harness. Harness selection still checks the default binary
-    #[arg(long)]
-    binary: Option<String>,
-
-    #[command(flatten)]
-    verbose: clap_verbosity_flag::Verbosity<clap_verbosity_flag::InfoLevel>,
-}
-
-#[derive(Subcommand)]
-enum Command {
-    /// Kill detached aw sessions that have been idle for a while
-    Gc,
-}
 
 /// Log an error and bail out
 fn fail(message: impl std::fmt::Display) -> ! {
