@@ -18,6 +18,7 @@ pub fn project_candidates() -> Vec<CompletionCandidate> {
 
 /// Candidates for the `context_id` argument: existing workspaces and running sessions
 pub fn context_candidates() -> Vec<CompletionCandidate> {
+    // ewplint: off clap
     // Find the project in our arguments, which are `aw -- aw <project> <context>`
     let Some(input) = std::env::args()
         .skip_while(|arg| arg != "--")
@@ -26,6 +27,7 @@ pub fn context_candidates() -> Vec<CompletionCandidate> {
     else {
         return Vec::new();
     };
+    // ewplint: on clap
     let (config, project_dirs) = load_config();
     let Ok((rel, _)) = projects::resolve(&config, &input) else { return Vec::new() };
     let mut ids = Vec::new();
