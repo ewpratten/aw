@@ -2,6 +2,7 @@ pub mod backends;
 pub mod complete;
 pub mod config;
 pub mod projects;
+
 mod cli;
 
 use clap::{CommandFactory, Parser};
@@ -18,7 +19,10 @@ fn fail(message: impl std::fmt::Display) -> ! {
 
 /// Run a command, returning whether it exited successfully
 fn run(command: &mut Process) -> bool {
-    command.status().map(|status| status.success()).unwrap_or(false)
+    command
+        .status()
+        .map(|status| status.success())
+        .unwrap_or(false)
 }
 
 /// Walk up from `dir` looking for a jj repo root
@@ -30,11 +34,21 @@ fn find_jj_root(dir: &Path) -> Option<PathBuf> {
 
 /// Look up the domain of the MDM server this device is enrolled with (macOS only)
 fn mdm_domain() -> Option<String> {
-    let output = Process::new("profiles").args(["status", "-type", "enrollment"]).output().ok()?;
+    let output = Process::new("profiles")
+        .args(["status", "-type", "enrollment"])
+        .output()
+        .ok()?;
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .find_map(|line| line.trim().strip_prefix("MDM server:"))
-        .and_then(|url| url.trim().split("://").nth(1)?.split(['/', ':']).next().map(str::to_string))
+        .and_then(|url| {
+            url.trim()
+                .split("://")
+                .nth(1)?
+                .split(['/', ':'])
+                .next()
+                .map(str::to_string)
+        })
 }
 
 fn main() {
@@ -51,13 +65,17 @@ fn main() {
         .unwrap();
 
     // Load the config, and figure out where to keep disposable workspaces
-    let project_dirs = directories::ProjectDirs::from("", "", "aw").expect("could not determine home directory");
+    let project_dirs =
+        directories::ProjectDirs::from("", "", "aw").expect("Could not determine home directory");
     let config = config::Config::load(&config::Config::default_path());
     let cache_dir = project_dirs.cache_dir();
     log::debug!("Loaded config: {:?}", config);
 
     // Everything below needs tmux
-    if !run(Process::new("tmux").arg("-V").stdout(std::process::Stdio::null())) {
+    if !run(Process::new("tmux")
+        .arg("-V")
+        .stdout(std::process::Stdio::null()))
+    {
         fail("tmux is not installed");
     }
 
@@ -68,15 +86,23 @@ fn main() {
             .unwrap()
             .as_secs();
         let output = Process::new("tmux")
-            .args(["list-sessions", "-F", "#{session_name}\t#{session_attached}\t#{session_activity}"])
+            .args([
+                "list-sessions",
+                "-F",
+                "#{session_name}\t#{session_attached}\t#{session_activity}",
+            ])
             .output()
             .unwrap();
         for line in String::from_utf8_lossy(&output.stdout).lines() {
-            let [session, attached, activity] = line.split('\t').collect::<Vec<_>>()[..] else { continue };
+            // Skip sessions that aren't ours or are in use
+            let [session, attached, activity] = line.split('\t').collect::<Vec<_>>()[..] else {
+                continue;
+            };
             if !session.starts_with("aw-") || attached != "0" {
                 continue;
             }
 
+            // Kill the session if it has been idle for too long
             let idle = now.saturating_sub(activity.parse().unwrap_or(now));
             if idle > config.max_session_idle_time {
                 log::info!("Pruning {} (idle {}h)", session, idle / 3600);
@@ -112,15 +138,31 @@ fn main() {
     let mut session = projects::session_name(&rel, None);
     let mut work_dir = project_dir.clone();
     if let Some(context_id) = &args.context_id {
+        // Give the context its own session name and workspace path
         let context_id = context_id.replace(['/', '.'], "-");
         session = projects::session_name(&rel, Some(&context_id));
         work_dir = cache_dir.join(rel.replace('/', "-")).join(&context_id);
 
+        // Create the workspace if it doesn't exist yet
         if !work_dir.is_dir() {
             std::fs::create_dir_all(work_dir.parent().unwrap()).unwrap();
             let steps: [&[&str]; 4] = [
-                &["--quiet", "-R", project_dir.to_str().unwrap(), "workspace", "update-stale"],
-                &["-R", project_dir.to_str().unwrap(), "workspace", "add", work_dir.to_str().unwrap(), "--name", &context_id],
+                &[
+                    "--quiet",
+                    "-R",
+                    project_dir.to_str().unwrap(),
+                    "workspace",
+                    "update-stale",
+                ],
+                &[
+                    "-R",
+                    project_dir.to_str().unwrap(),
+                    "workspace",
+                    "add",
+                    work_dir.to_str().unwrap(),
+                    "--name",
+                    &context_id,
+                ],
                 &["-R", work_dir.to_str().unwrap(), "git", "fetch"],
                 &["-R", work_dir.to_str().unwrap(), "rebase", "-d", "trunk()"],
             ];
@@ -144,18 +186,34 @@ fn main() {
     let (harness, backend) = config
         .harnesses
         .iter()
-        .map(|harness| (harness, harness.backend(&config, team, args.binary.as_deref())))
+        .map(|harness| {
+            (
+                harness,
+                harness.backend(&config, team, args.binary.as_deref()),
+            )
+        })
         .find(|(_, backend)| backend.is_installed())
-        .unwrap_or_else(|| fail(format!("None of the configured harnesses are installed: {:?}", config.harnesses)));
+        .unwrap_or_else(|| {
+            fail(format!(
+                "None of the configured harnesses are installed: {:?}",
+                config.harnesses
+            ))
+        });
     log::debug!("Using harness: {:?}", harness);
     if args.team && !matches!(harness, backends::Harness::Claude) {
-        log::warn!("{:?} does not support agent teams, ignoring --team", harness);
+        log::warn!(
+            "{:?} does not support agent teams, ignoring --team",
+            harness
+        );
     }
     backend.prepare(&work_dir);
 
     // Spawn the session if it doesn't already exist
-    if !run(Process::new("tmux").args(["has-session", "-t", &session]).stderr(std::process::Stdio::null())) {
-        // Pass through cmux env vars so that the harness inside of tmux can communicate with cmux
+    if !run(Process::new("tmux")
+        .args(["has-session", "-t", &session])
+        .stderr(std::process::Stdio::null()))
+    {
+        // Pass through cmux env vars, which the harness needs to talk to cmux
         let mut session_env: Vec<String> = std::env::vars()
             .filter(|(key, _)| key.starts_with("CMUX_"))
             .map(|(key, value)| format!("{}={}", key, value))
@@ -166,7 +224,9 @@ fn main() {
 
         // Launch the tmux session
         let mut new_session = Process::new("tmux");
-        new_session.args(["new-session", "-d", "-s", &session, "-c"]).arg(&work_dir);
+        new_session
+            .args(["new-session", "-d", "-s", &session, "-c"])
+            .arg(&work_dir);
         for var in &session_env {
             new_session.args(["-e", var]);
         }
@@ -190,16 +250,25 @@ fn main() {
         &["status", "off"],
         &["-w", "window-size", "smallest"],
         &["set-titles", "on"],
-        &["set-titles-string", "#{?#{==:#{pane_title},#{host}},#{session_name},#{pane_title}}"],
+        &[
+            "set-titles-string",
+            "#{?#{==:#{pane_title},#{host}},#{session_name},#{pane_title}}",
+        ],
     ];
     for option in options {
-        run(Process::new("tmux").args(["set-option", "-t", &session]).args(option));
+        run(Process::new("tmux")
+            .args(["set-option", "-t", &session])
+            .args(option));
     }
 
     // Attach (or switch, if already inside tmux)
     let error = match std::env::var_os("TMUX") {
-        Some(_) => Process::new("tmux").args(["switch-client", "-t", &session]).exec(),
-        None => Process::new("tmux").args(["attach-session", "-t", &session]).exec(),
+        Some(_) => Process::new("tmux")
+            .args(["switch-client", "-t", &session])
+            .exec(),
+        None => Process::new("tmux")
+            .args(["attach-session", "-t", &session])
+            .exec(),
     };
     fail(format!("Failed to attach to tmux: {}", error));
 }

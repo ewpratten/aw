@@ -31,7 +31,7 @@ impl Backend for Claude {
     }
 
     fn extend_env(&self, session_env: &mut Vec<String>) {
-        // Pass through API/gateway settings so Claude can reach custom endpoints (like the work AIGW)
+        // Pass through API/gateway settings, for custom endpoints like the work AIGW
         session_env.extend(
             std::env::vars()
                 .filter(|(key, _)| {
@@ -49,7 +49,7 @@ impl Backend for Claude {
     }
 
     fn command(&self, session: &str, prompt: Option<&str>) -> String {
-        // Name the Remote Control session after the aw session so it's easy to find from other devices
+        // Name the Remote Control session after the aw session, to find it elsewhere
         let flags = match self.remote_control {
             true => format!("--permission-mode auto --remote-control {}", super::shell_quote(session)),
             false => "--permission-mode auto".to_string(),

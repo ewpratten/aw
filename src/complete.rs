@@ -5,7 +5,7 @@ use std::process::Command;
 
 /// Load the config the same way the main program does
 fn load_config() -> (Config, directories::ProjectDirs) {
-    let project_dirs = directories::ProjectDirs::from("", "", "aw").expect("could not determine home directory");
+    let project_dirs = directories::ProjectDirs::from("", "", "aw").expect("Could not determine home directory");
     let config = Config::load(&Config::default_path());
     (config, project_dirs)
 }
@@ -18,7 +18,7 @@ pub fn project_candidates() -> Vec<CompletionCandidate> {
 
 /// Candidates for the `context_id` argument: existing workspaces and running sessions
 pub fn context_candidates() -> Vec<CompletionCandidate> {
-    // The shell invokes us as `aw -- aw <project> <context>`, so dig the project out of that
+    // Find the project in our arguments, which are `aw -- aw <project> <context>`
     let Some(input) = std::env::args()
         .skip_while(|arg| arg != "--")
         .skip(2)
@@ -47,6 +47,7 @@ pub fn context_candidates() -> Vec<CompletionCandidate> {
         }
     }
 
+    // Drop contexts that were found twice
     ids.sort();
     ids.dedup();
     ids.into_iter().map(CompletionCandidate::new).collect()

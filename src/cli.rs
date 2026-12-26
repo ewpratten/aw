@@ -4,7 +4,7 @@ use crate::complete;
 use clap::{Parser, Subcommand};
 use clap_complete::engine::ArgValueCandidates;
 
-#[derive(Parser)]
+#[derive(Debug, Parser)]
 #[command(args_conflicts_with_subcommands = true)]
 pub(crate) struct Args {
     #[command(subcommand)]
@@ -34,7 +34,7 @@ pub(crate) struct Args {
     pub(crate) verbose: clap_verbosity_flag::Verbosity<clap_verbosity_flag::InfoLevel>,
 }
 
-#[derive(Subcommand)]
+#[derive(Debug, Subcommand)]
 pub(crate) enum Command {
     /// Kill detached aw sessions that have been idle for a while
     Gc,

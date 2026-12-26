@@ -63,7 +63,7 @@ pub fn resolve(config: &Config, input: &str) -> Result<(String, PathBuf), String
         )),
         1 => Ok(matches.remove(0)),
         _ => {
-            log::warn!("Multiple directories matched '{}'. Using the first match.", input);
+            log::warn!("Multiple directories matched '{}'. Using the first match", input);
             Ok(matches.remove(0))
         }
     }
@@ -80,6 +80,7 @@ pub fn completion_names(config: &Config) -> Vec<String> {
         *name_count.entry(rel.rsplit('/').next().unwrap()).or_default() += 1;
     }
 
+    // Pick the shortest unambiguous name for each repo
     let mut names = Vec::new();
     for (rel, _) in &repos {
         let name = rel.rsplit('/').next().unwrap();

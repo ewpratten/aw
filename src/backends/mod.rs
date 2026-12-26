@@ -34,7 +34,12 @@ pub enum Harness {
 
 impl Harness {
     /// Get the backend implementation for this harness
-    pub fn backend(&self, config: &Config, agent_teams: bool, binary: Option<&str>) -> Box<dyn Backend> {
+    pub fn backend(
+        &self,
+        config: &Config,
+        agent_teams: bool,
+        binary: Option<&str>,
+    ) -> Box<dyn Backend> {
         let binary = |default: &str| binary.unwrap_or(default).to_string();
         match self {
             Harness::Claude => Box::new(claude::Claude {
@@ -42,8 +47,12 @@ impl Harness {
                 remote_control: !config.disable_remote_control,
                 agent_teams,
             }),
-            Harness::Opencode => Box::new(opencode::OpenCode { binary: binary("opencode") }),
-            Harness::Pi => Box::new(pi::Pi { binary: binary("pi") }),
+            Harness::Opencode => Box::new(opencode::OpenCode {
+                binary: binary("opencode"),
+            }),
+            Harness::Pi => Box::new(pi::Pi {
+                binary: binary("pi"),
+            }),
         }
     }
 }
